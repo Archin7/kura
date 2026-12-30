@@ -107,6 +107,3 @@ def new(name: str | None = None):  # sourcery skip: raise-from-previous-error
     finally:
         if temp_dir.exists():
             shutil.rmtree(temp_dir)
-
-def main():
-    app()

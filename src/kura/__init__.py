@@ -1,5 +1,6 @@
-from kura.project_creation import main as pc_main
+from kura.project_creation import app as pc_app
 
+import typer
 
 def main() -> None:
-    pc_main()
+    pass
