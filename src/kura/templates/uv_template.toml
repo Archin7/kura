@@ -1,3 +1,0 @@
-run = "uv run python src/{name}/main.py <args>"
-build = "uv build"
-install = "uv add <args>"
