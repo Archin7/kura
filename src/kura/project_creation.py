@@ -1,5 +1,6 @@
+import importlib.util
 import shutil
-import subprocess
+import tempfile
 from pathlib import Path
 
 import questionary
@@ -10,78 +11,97 @@ import kura.config
 app = typer.Typer()
 
 CONFIG = kura.config.load_config()
+TEMPLATE_DIR = Path.home() / ".config/kura/templates"
 
 if kura.config.CONFIG_FILE.exists():
     projects_dir = Path(CONFIG["projects_dir"])
+else:
+    projects_dir = Path.home() / "Kura Projects"
 
-projects_dir = Path.home() / "Kura Projects"
 
+def load_templates():
+    templates = {}
 
-@app.command()
-def setup():
-    projects_dir = Path(typer.prompt("Path to install kura", default="~/Kura Projects", show_default=True)).expanduser().resolve()
-    kura.config.save_config(projects_dir)
-    
-    if projects_dir.exists():
-        typer.echo("Kura already setup at that location", err=True)
-        raise typer.Exit(code=1)
-    
-    projects_dir.mkdir(parents=True)
+    for file in TEMPLATE_DIR.glob("*.py"):
+        spec = importlib.util.spec_from_file_location(file.stem, file)
 
-    typer.echo(f"Setup Kura at {projects_dir!s}")
+        if spec is None or spec.loader is None:
+            continue
+
+        module = importlib.util.module_from_spec(spec)
+        spec.loader.exec_module(module)
+
+        if hasattr(module, "NAME") and hasattr(module, "setup"):
+            templates[module.NAME] = module
+
+    return templates
 
 
 @app.command()
 def new(name: str | None = None):
     if not projects_dir.exists():
-        typer.echo("Kura hasn't been initialized. Run 'kura setup'.", err=True)
+        typer.echo("Kura hasn't been setup. Run 'kura setup'.", err=True)
         raise typer.Exit(code=1)
 
     placeholder = name or typer.prompt("Project Name")
-
     current_project_dir = projects_dir / placeholder
 
     if current_project_dir.exists():
         typer.echo(f"Project '{placeholder}' already exists.", err=True)
         raise typer.Exit(code=1)
 
-    current_project_dir.mkdir()
-    (current_project_dir / "kura.toml").touch()
-
     desc = typer.prompt("Short Description")
 
-    template = questionary.select(
+    templates = load_templates()
+
+    if not templates:
+        typer.echo("No templates found.", err=True)
+        raise typer.Exit(code=1)
+
+    template_name = questionary.select(
         "Select a template:",
-        choices=["Python (uv)", "C (CMake)"],
+        choices=list(templates.keys()),
         pointer=">",
         instruction="(Use arrow keys)",
     ).ask()
 
+    if template_name is None:
+        raise typer.Exit(code=1)
+
+    template = templates[template_name]
     git = typer.confirm("Add git?")
-    
-    match template:
-        case "Python (uv)":
-            subprocess.run(["uv", "init", "--name", placeholder, "--python", "3.13"], cwd=current_project_dir, check=True)
-        case "C (CMake)":
-            template_dir = Path(__file__).parent / "templates" / "c"
 
-            shutil.copytree(template_dir, current_project_dir, dirs_exist_ok=True)
+    temp_dir = Path(tempfile.mkdtemp(prefix="kura-"))
 
-    if git:
-        subprocess.run(["git", "init"], cwd=current_project_dir, check=True)
-        
-    template = (Path(__file__).resolve().parents[2] / "templates" / "template.toml").read_text()
-        
-    content = template.format(
-        name=placeholder,
-        description=desc,
-        git="true" if git else "false"
-    )
+    try:
+        scripts = template.setup(placeholder, temp_dir)
 
-    (current_project_dir / "kura.toml").write_text(content)
+        if git:
+            import subprocess
 
-    typer.echo(f"Created project '{placeholder}'.")
+            subprocess.run(["git", "init"], cwd=temp_dir, check=True)
 
+        template_content = (
+            TEMPLATE_DIR / "template.toml"
+        ).read_text()
 
-def main():
-    app()
+        content = template_content.format(
+            name=placeholder,
+            description=desc,
+            scripts_template=scripts,
+            git="true" if git else "false",
+        )
+
+        (temp_dir / "kura.toml").write_text(content)
+
+        shutil.move(str(temp_dir), str(current_project_dir))
+
+        typer.echo(f"Created project '{placeholder}'.")
+
+    except Exception as e:
+        typer.echo(f"Project creation failed: {e}", err=True)
+        raise typer.Exit(code=1)
+
+    finally:
+        if temp_dir.exists():
+            shutil.rmtree(temp_dir)
