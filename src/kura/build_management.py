@@ -12,7 +12,10 @@ def run_script(command: str, args: list[str] | None = None):
     if "<args>" in command:
         command = command.replace("<args>", shlex.join(args or []))
 
-    subprocess.run(command, shell=True, check=True)
+    try:
+        subprocess.run(command, shell=True, check=True)
+    except subprocess.CalledProcessError as e:
+        raise typer.Exit(code=e.returncode)
 
 
 @app.command(context_settings={"allow_extra_args": True, "ignore_unknown_options": True})

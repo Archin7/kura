@@ -8,6 +8,7 @@ source = "src"
 tests = "tests"
 build = "build"
 
+[scripts]
 {scripts_template}
 
 [git]

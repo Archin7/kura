@@ -8,9 +8,8 @@ import kura.config
 app = typer.Typer()
 
 CONFIG = kura.config.load_config()
-TEMPLATE_DIR = Path.home() / ".config/kura/templates"
 
-if kura.config.CONFIG_FILE.exists():
+if CONFIG.get("projects_dir"):
     projects_dir = Path(CONFIG["projects_dir"])
 else:
     projects_dir = Path.home() / "Kura Projects"
