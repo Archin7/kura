@@ -1,5 +1,6 @@
 import shutil
 import subprocess
+import tempfile
 from pathlib import Path
 
 import questionary
@@ -10,6 +11,7 @@ import kura.config
 app = typer.Typer()
 
 CONFIG = kura.config.load_config()
+TEMPLATE_DIR = Path(__file__).resolve().parents[2] / "templates"
 
 if kura.config.CONFIG_FILE.exists():
     projects_dir = Path(CONFIG["projects_dir"])
@@ -32,21 +34,17 @@ def setup():
 
 
 @app.command()
-def new(name: str | None = None):
+def new(name: str | None = None):  # sourcery skip: raise-from-previous-error
     if not projects_dir.exists():
         typer.echo("Kura hasn't been initialized. Run 'kura setup'.", err=True)
         raise typer.Exit(code=1)
 
     placeholder = name or typer.prompt("Project Name")
-
     current_project_dir = projects_dir / placeholder
 
     if current_project_dir.exists():
         typer.echo(f"Project '{placeholder}' already exists.", err=True)
         raise typer.Exit(code=1)
-
-    current_project_dir.mkdir()
-    (current_project_dir / "kura.toml").touch()
 
     desc = typer.prompt("Short Description")
 
@@ -57,31 +55,58 @@ def new(name: str | None = None):
         instruction="(Use arrow keys)",
     ).ask()
 
+    if template is None:
+        raise typer.Exit(code=1)
+
     git = typer.confirm("Add git?")
-    
-    match template:
-        case "Python (uv)":
-            subprocess.run(["uv", "init", "--name", placeholder, "--python", "3.13"], cwd=current_project_dir, check=True)
-        case "C (CMake)":
-            template_dir = Path(__file__).parent / "templates" / "c"
 
-            shutil.copytree(template_dir, current_project_dir, dirs_exist_ok=True)
+    temp_dir = Path(tempfile.mkdtemp(prefix="kura-"))
 
-    if git:
-        subprocess.run(["git", "init"], cwd=current_project_dir, check=True)
+    try:
+        match template:
+            case "Python (uv)":
+                subprocess.run(
+                    ["uv", "init", "--name", placeholder, "--python", "3.13"],
+                    cwd=temp_dir,
+                    check=True,
+                )
+                build_template = TEMPLATE_DIR / "uv_template.toml"
+
+            case "C (CMake)":
+                c_temp = TEMPLATE_DIR / "c"
+                shutil.copytree(c_temp, temp_dir, dirs_exist_ok=True)
+                build_template = TEMPLATE_DIR / "c_template.toml" # Crashes, nothing yet
+
+        if git:
+            subprocess.run(["git", "init"], cwd=temp_dir, check=True)
+
+        btemp_content = build_template.read_text().format(name=placeholder)
         
-    template = (Path(__file__).resolve().parents[2] / "templates" / "template.toml").read_text()
-        
-    content = template.format(
-        name=placeholder,
-        description=desc,
-        git="true" if git else "false"
-    )
+        template_content = (
+            TEMPLATE_DIR / "template.toml"
+        ).read_text()
 
-    (current_project_dir / "kura.toml").write_text(content)
+        content = template_content.format(
+            name=placeholder,
+            description=desc,
+            scripts_template=btemp_content,
+            git="true" if git else "false",
+        )
 
-    typer.echo(f"Created project '{placeholder}'.")
+        (temp_dir / "kura.toml").write_text(content)
 
+        # Move the completed project into its final location.
+        shutil.move(str(temp_dir), str(current_project_dir))
+
+        typer.echo(f"Created project '{placeholder}'.")
+
+    except Exception as e:  # noqa: BLE001
+        typer.echo(f"Project creation failed: {e}", err=True)
+        raise typer.Exit(code=1)
+
+    finally:
+        if temp_dir.exists():
+            shutil.rmtree(temp_dir)
 
 def main():
     app()

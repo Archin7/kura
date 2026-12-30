@@ -1,4 +1,3 @@
-[commands]
 run = "uv run python -m {name}"
 build = "uv build"
 install = "uv add"

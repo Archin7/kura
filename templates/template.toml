@@ -8,10 +8,8 @@ source = "src"
 tests = "tests"
 build = "build"
 
-[commands]
-run = "python src/main.py"
-test = "pytest"
-build = "python -m build"
+[scripts]
+{scripts_template}
 
 [git]
 enabled = {git}
