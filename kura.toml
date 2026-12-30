@@ -1,0 +1,17 @@
+[project]
+name = "Kura"
+description = "Universal project manager/build script thing"
+version = "0.1.0"
+
+[project.paths]
+source = "src"
+tests = "tests"
+build = "build"
+
+[scripts]
+new = "uv run kura new"
+reset = "uv run kura uninstall && uv run kura setup"
+
+
+[git]
+enabled = true

@@ -9,13 +9,10 @@ app = typer.Typer()
 
 
 def run_script(command: str, args: list[str] | None = None):
-    command_args = shlex.split(command)
+    if "<args>" in command:
+        command = command.replace("<args>", shlex.join(args or []))
 
-    if "<args>" in command_args:
-        command_args.remove("<args>")
-        command_args.extend(args or [])
-
-    subprocess.run(command_args, check=True)
+    subprocess.run(command, shell=True, check=True)
 
 
 @app.command(context_settings={"allow_extra_args": True, "ignore_unknown_options": True})

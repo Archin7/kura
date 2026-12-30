@@ -38,28 +38,6 @@ def load_templates():
 
 
 @app.command()
-def setup():
-    global projects_dir
-
-    projects_dir = Path(
-        typer.prompt(
-            "Path to install kura",
-            default="~/Kura Projects",
-            show_default=True,
-        )
-    ).expanduser().resolve()
-
-    if projects_dir.exists():
-        typer.echo("Kura already setup at that location", err=True)
-        raise typer.Exit(code=1)
-
-    kura.config.save_config(projects_dir)
-    projects_dir.mkdir(parents=True)
-
-    typer.echo(f"Setup Kura at {projects_dir!s}")
-
-
-@app.command()
 def new(name: str | None = None):
     if not projects_dir.exists():
         typer.echo("Kura hasn't been setup. Run 'kura setup'.", err=True)
