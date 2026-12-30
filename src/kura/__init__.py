@@ -1,6 +1,11 @@
-from kura.project_creation import app as pc_app
-
 import typer
 
+from kura.build_management import app as bm_app
+from kura.project_creation import app as pc_app
+
+
 def main() -> None:
-    pass
+    app = typer.Typer()
+    
+    app.add_typer(pc_app, name="")
+    app.add_typer(bm_app, name="")

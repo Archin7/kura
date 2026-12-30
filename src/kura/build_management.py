@@ -30,7 +30,7 @@ def run(script: str, ctx: typer.Context):
     try:
         to_run = toml["scripts"][script]
         
-        run_script()
+        run_script(to_run, ctx)
         
     except Exception:  # noqa: BLE001
         typer.echo(f"Script '{script}' not found in configuration")
