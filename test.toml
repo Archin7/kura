@@ -1,0 +1,17 @@
+[project]
+name = "my-project"
+description = "A small experimental compiler"
+version = "0.1.0"
+
+[project.paths]
+source = "src"
+tests = "tests"
+build = "build"
+
+[commands]
+run = "python src/main.py"
+test = "pytest"
+build = "python -m build"
+
+[git]
+enabled = true
