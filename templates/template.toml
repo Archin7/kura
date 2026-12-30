@@ -1,6 +1,6 @@
 [project]
-name = "my-project"
-description = "A small experimental compiler"
+name = "{name}"
+description = "{description}"
 version = "0.1.0"
 
 [project.paths]
@@ -14,4 +14,4 @@ test = "pytest"
 build = "python -m build"
 
 [git]
-enabled = true
+enabled = {git}
