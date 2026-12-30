@@ -11,7 +11,7 @@ import kura.config
 app = typer.Typer()
 
 CONFIG = kura.config.load_config()
-TEMPLATE_DIR = Path(__file__).resolve().parents[2] / "templates"
+TEMPLATE_DIR = Path(__file__).parent / "templates"
 
 if kura.config.CONFIG_FILE.exists():
     projects_dir = Path(CONFIG["projects_dir"])
@@ -75,7 +75,12 @@ def new(name: str | None = None):  # sourcery skip: raise-from-previous-error
             case "C (CMake)":
                 c_temp = TEMPLATE_DIR / "c"
                 shutil.copytree(c_temp, temp_dir, dirs_exist_ok=True)
-                build_template = TEMPLATE_DIR / "c_template.toml" # Crashes, nothing yet
+                build_template = TEMPLATE_DIR / "c_template.toml"
+                cmake_file = temp_dir / "CMakeLists.txt"
+
+                cmake_content = cmake_file.read_text()
+                cmake_content = cmake_content.replace("{name}", placeholder)
+                cmake_file.write_text(cmake_content)
 
         if git:
             subprocess.run(["git", "init"], cwd=temp_dir, check=True)

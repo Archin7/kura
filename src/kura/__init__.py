@@ -9,3 +9,5 @@ def main() -> None:
     
     app.add_typer(pc_app, name="")
     app.add_typer(bm_app, name="")
+    
+    app()

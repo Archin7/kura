@@ -7,13 +7,8 @@ import typer
 
 app = typer.Typer()
 
-try:
-    kura_toml = Path() / "kura.toml"
-except:
-    typer.echo("Configuration file 'kura.toml' not found in current directory", err=True)
-    raise typer.Exit(code=1)
 
-def run_script(command: str, args: list[str] | None):
+def run_script(command: str, args: list[str] | None = None):
     command_args = shlex.split(command)
 
     if "<args>" in command_args:
@@ -22,15 +17,20 @@ def run_script(command: str, args: list[str] | None):
 
     subprocess.run(command_args, check=True)
 
+
 @app.command(context_settings={"allow_extra_args": True, "ignore_unknown_options": True})
 def run(script: str, ctx: typer.Context):
+    kura_toml = Path.cwd() / "kura.toml"
+
+    if not kura_toml.is_file():
+        typer.echo("Configuration file 'kura.toml' not found in current directory", err=True)
+        raise typer.Exit(code=1)
+
     with kura_toml.open("rb") as f:
         toml = tomllib.load(f)
 
-    try:
-        to_run = toml["scripts"][script]
-        
-        run_script(to_run, ctx)
-        
-    except Exception:  # noqa: BLE001
-        typer.echo(f"Script '{script}' not found in configuration")
+    if script not in toml.get("scripts", {}):
+        typer.echo(f"Script '{script}' not found in configuration", err=True)
+        raise typer.Exit(code=1)
+
+    run_script(toml["scripts"][script], ctx.args)
