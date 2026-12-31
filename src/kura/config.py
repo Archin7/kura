@@ -2,6 +2,7 @@ import shutil
 import tomllib
 from pathlib import Path
 
+import tomlkit
 from platformdirs import user_config_dir
 
 CONFIG_DIR = Path(user_config_dir("kura"))
@@ -31,4 +32,4 @@ def load_config() -> dict:
         return {}
 
     with CONFIG_FILE.open("rb") as file:
-        return tomllib.load(file)
+        return tomlkit.parse(file)
