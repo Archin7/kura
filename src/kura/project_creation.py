@@ -6,14 +6,14 @@ from pathlib import Path
 import questionary
 import typer
 
-import kura.config
+import kura.config as conf
 
 app = typer.Typer()
 
-CONFIG = kura.config.load_config()
+CONFIG = conf.load_config()
 TEMPLATE_DIR = Path.home() / ".config/kura/templates"
 
-if kura.config.CONFIG_FILE.exists():
+if conf.CONFIG_FILE.exists():
     projects_dir = Path(CONFIG["projects_dir"])
 else:
     projects_dir = Path.home() / "Kura Projects"
@@ -38,16 +38,16 @@ def load_templates():
 
 
 @app.command()
-def new(name: str | None = None):
+def new():
     if not projects_dir.exists():
         typer.echo("Kura hasn't been setup. Run 'kura setup'.", err=True)
         raise typer.Exit(code=1)
 
-    placeholder = name or typer.prompt("Project Name")
-    current_project_dir = projects_dir / placeholder
+    name = typer.prompt("Project Name")
+    current_project_dir = projects_dir / name
 
     if current_project_dir.exists():
-        typer.echo(f"Project '{placeholder}' already exists.", err=True)
+        typer.echo(f"Project '{name}' already exists.", err=True)
         raise typer.Exit(code=1)
 
     desc = typer.prompt("Short Description")
@@ -72,21 +72,25 @@ def new(name: str | None = None):
     git = typer.confirm("Add git?")
 
     temp_dir = Path(tempfile.mkdtemp(prefix="kura-"))
+    project_created = False
 
     try:
-        scripts = template.setup(placeholder, temp_dir)
+        scripts = template.setup(name, temp_dir)
 
         if git:
             import subprocess
 
-            subprocess.run(["git", "init"], cwd=temp_dir, check=True)
+            subprocess.run(
+                ["git", "init"],
+                cwd=temp_dir,
+                check=True,
+                capture_output=True,
+            )
 
-        template_content = (
-            TEMPLATE_DIR / "template.toml"
-        ).read_text()
+        template_content = (TEMPLATE_DIR / "template.toml").read_text()
 
         content = template_content.format(
-            name=placeholder,
+            name=name,
             description=desc,
             scripts_template=scripts,
             git="true" if git else "false",
@@ -95,13 +99,20 @@ def new(name: str | None = None):
         (temp_dir / "kura.toml").write_text(content)
 
         shutil.move(str(temp_dir), str(current_project_dir))
+        project_created = True
 
-        typer.echo(f"Created project '{placeholder}'.")
+        conf.register_project(name, current_project_dir)
+
+        typer.echo(f"Created project '{name}'.")
 
     except Exception as e:
         typer.echo(f"Project creation failed: {e}", err=True)
-        raise typer.Exit(code=1) from e
 
-    finally:
+        # Rollback
+        if project_created and current_project_dir.exists():
+            shutil.rmtree(current_project_dir)
+
         if temp_dir.exists():
             shutil.rmtree(temp_dir)
+
+        raise typer.Exit(code=1) from e

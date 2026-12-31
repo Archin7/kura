@@ -1,7 +1,7 @@
 import typer
 
 from kura.build_management import app as bm_app
-from kura.misc import app as misc_app
+from kura.installation_tools import app as misc_app
 from kura.project_creation import app as pc_app
 
 

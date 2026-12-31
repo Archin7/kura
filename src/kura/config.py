@@ -29,7 +29,10 @@ def save_config(projects_dir: Path):
 def register_project(name: str, path: Path):
     parsed = tomlkit.parse(CONFIG_FILE.read_text())
     
-    parsed[name] = str(path)
+    if "projects" not in parsed:
+        parsed["projects"] = tomlkit.table()
+    
+    parsed["projects"][name] = str(path)
        
     CONFIG_FILE.write_text(tomlkit.dumps(parsed))
 
