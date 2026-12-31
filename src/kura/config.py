@@ -1,5 +1,4 @@
 import shutil
-import tomllib
 from pathlib import Path
 
 import tomlkit
@@ -32,4 +31,4 @@ def load_config() -> dict:
         return {}
 
     with CONFIG_FILE.open("rb") as file:
-        return tomlkit.parse(file)
+        return tomlkit.load(file)

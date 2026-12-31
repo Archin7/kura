@@ -1,8 +1,8 @@
 import shlex
 import subprocess
-import tomllib
 from pathlib import Path
 
+import tomlkit
 import typer
 
 app = typer.Typer()
@@ -24,7 +24,7 @@ def run(script: str, ctx: typer.Context):
         raise typer.Exit(code=1)
 
     with kura_toml.open("rb") as f:
-        toml = tomllib.load(f)
+        toml = tomlkit.load(f)
 
     if script not in toml.get("scripts", {}):
         typer.echo(f"Script '{script}' not found in configuration", err=True)
