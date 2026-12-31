@@ -11,6 +11,9 @@ build = "build"
 [scripts]
 new = "uv run kura new"
 reset = "uv run kura uninstall && uv run kura setup"
+build = "uv build"
+install = 'uv add <args>'
+test = "uv run pytest"
 
 
 [git]

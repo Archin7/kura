@@ -100,7 +100,7 @@ def new(name: str | None = None):
 
     except Exception as e:
         typer.echo(f"Project creation failed: {e}", err=True)
-        raise typer.Exit(code=1)
+        raise typer.Exit(code=1) from e
 
     finally:
         if temp_dir.exists():
