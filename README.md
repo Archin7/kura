@@ -1,9 +1,40 @@
 # Kura
-Little pet project of mine, gonna add a real readme when i actually make this usable
 
-(btw im really bad at making my code readable, so any if any potential users/contributers could help me out)
+A CLI tool to facilitate the making and management of projects, with tools like templates, workspaces (feature in progress), and more (to come)
+
+## Requirements
+
+- uv
+- unix-based system (no windows support yet)
+
+## Installation
+
+    git clone https://github.com/Archin7/kura.git
+    cd kura
+    uv tool install .
+
+## Usage
+
+### Setting up kura
+
+    kura setup
+
+### Creating a project
+
+    kura new
+
+### Running a script
+
+    kura run <script>
+
+### Uninstalling kura
+
+    kura uninstall
+
+## Contributing
+
+Pull requests are welcome. CONTRUBUTING.md to come when I decide to not be lazy
 
 ## Todo
-
-- [ ] add workspace thing
-- [ ] come up with more todos
+- [ ] Kurarc system (In progress)
+- [ ] get more ideas for stuff to add
