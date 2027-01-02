@@ -2,7 +2,7 @@ import shutil
 import tomllib
 from pathlib import Path
 
-import tomlkit  # TODO: Migrate tomllib to tomlkit later for consistency
+import tomlkit  # TODO: Merge changes from refactor/switch-to-tomlkit to here
 from platformdirs import user_config_dir
 
 CONFIG_DIR = Path(user_config_dir("kura"))
