@@ -2,7 +2,7 @@ import shutil
 import tomllib
 from pathlib import Path
 
-import tomlkit  # TODO: Migrade tomllib to tomlkit later for consistency
+import tomlkit  # TODO: Migrate tomllib to tomlkit later for consistency
 from platformdirs import user_config_dir
 
 CONFIG_DIR = Path(user_config_dir("kura"))
@@ -26,15 +26,17 @@ def save_config(projects_dir: Path):
         dirs_exist_ok=True,
     )
 
+
 def register_project(name: str, path: Path):
     parsed = tomlkit.parse(CONFIG_FILE.read_text())
-    
+
     if "projects" not in parsed:
         parsed["projects"] = tomlkit.table()
-    
+
     parsed["projects"][name] = str(path)
-       
+
     CONFIG_FILE.write_text(tomlkit.dumps(parsed))
+
 
 def load_config() -> dict:
     if not CONFIG_FILE.exists():
